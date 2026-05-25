@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elite Academy | Premium Futuristic Coaching Institute</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Welcome to Elite Academy, a premium futuristic coaching institute providing advanced tuition for Classes 6-12 and specialized JEE/NEET training.">
+  
+  <!-- CSS Stylesheets -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- TailWind Configuration for custom theme styles -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyan: {
+              400: '#22d3ee',
+              500: '#06b6d4',
+              950: '#083344',
+            },
+            slate: {
+              850: '#1e293b',
+            }
+          },
+          fontSize: {
+            '2xs': '0.7rem',
+            '3xs': '0.6rem',
+          },
+          spacing: {
+            '4.5': '1.125rem',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Firebase Compat Core & Firestore CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Live Animated Canvas Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Notification Banner -->
+  <div id="notification-banner" class="fixed bottom-6 right-6 px-5 py-3.5 rounded-xl font-bold text-xs shadow-2xl flex items-center space-x-2.5 transition-all duration-500 transform translate-y-24 opacity-0 pointer-events-none z-50 bg-slate-900 border border-slate-800">
+  </div>
+
+  <!-- Dynamic Modal: Enquiry Form -->
+  <div id="enquiry-modal" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden items-center justify-center p-4 z-50 transition-all duration-300">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 md:p-8 relative">
+      <button onclick="window.app.closeModal('enquiry')" class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="mb-6">
+        <h2 class="text-2xl font-extrabold text-white flex items-center">
+          <i data-lucide="sparkles" class="w-6 h-6 mr-2 text-cyan-400"></i>
+          <span>Enroll at Elite Academy</span>
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">Submit your enquiry to join the futuristic academy batch programs.</p>
+      </div>
+
+      <form onsubmit="window.app.handleEnquirySubmit(event)" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Student Name</label>
+            <input id="enq-name" type="text" required placeholder="Aarav Sharma" class="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Parent Name</label>
+            <input id="enq-parentName" type="text" required placeholder="Vijay Sharma" class="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Parent Mobile Number</label>
+            <input id="enq-mobile" type="tel" required placeholder="+91 98765 43210" class="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Class Segment</label>
+            <select id="enq-classGroup" required class="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
+              <option value="Classes 6-8">Classes 6-8 (Tuition)</option>
+              <option value="Classes 9-10">Classes 9-10 (Board Exam preparation)</option>
+              <option value="Classes 11-12 + JEE/NEET">Classes 11-12 + JEE/NEET (Premium Batch)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Admission queries / messages</label>
+          <textarea id="enq-message" required placeholder="Ask about timings, online lockers, syllabus schedules..." rows="3.5" class="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-extrabold text-xs tracking-wider uppercase">
+          Submit Enquiry Form
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal: Add/Edit Student (Admin Dashboard Only) -->
+  <div id="student-modal" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden items-center justify-center p-4 z-50 transition-all duration-300">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 relative">
+      <button onclick="window.app.closeModal('student')" class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="mb-5">
+        <h2 id="student-modal-title" class="text-xl font-extrabold text-white">Register Student</h2>
+      </div>
+
+      <form id="student-form" onsubmit="window.app.saveStudent(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Student Custom ID</label>
+            <input id="m-std-id" type="text" required placeholder="std-005" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Full Name</label>
+            <input id="m-std-name" type="text" required placeholder="Aarav Sharma" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Parent Name</label>
+            <input id="m-std-parentName" type="text" required placeholder="Vijay Sharma" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Mobile Number</label>
+            <input id="m-std-mobile" type="tel" required placeholder="+91 98765 43210" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Class Cohort</label>
+            <select id="m-std-classGroup" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+              <option value="Classes 6-8">Classes 6-8</option>
+              <option value="Classes 9-10">Classes 9-10</option>
+              <option value="Classes 11-12 + JEE/NEET">Classes 11-12 + JEE/NEET</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Fee Status</label>
+            <select id="m-std-feeStatus" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Locker Password</label>
+          <input id="m-std-password" type="password" required placeholder="Enter student login password..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+          Save Student Info
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal: Add/Edit Teacher (Admin Dashboard Only) -->
+  <div id="teacher-modal" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden items-center justify-center p-4 z-50 transition-all duration-300">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 relative">
+      <button onclick="window.app.closeModal('teacher')" class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="mb-5">
+        <h2 id="teacher-modal-title" class="text-xl font-extrabold text-white">Register Teacher</h2>
+      </div>
+
+      <form id="teacher-form" onsubmit="window.app.saveTeacher(event)" class="space-y-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Teacher Full Name</label>
+          <input id="m-tch-name" type="text" required placeholder="Dr. Anil Mehta" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Subject Expertise</label>
+            <input id="m-tch-subject" type="text" required placeholder="Chemistry / Physics" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Mobile Number</label>
+            <input id="m-tch-mobile" type="tel" required placeholder="+91 99999 88888" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1">Faculty Password</label>
+          <input id="m-tch-password" type="password" required placeholder="Enter teacher login password..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-2">Allocated Cohorts (Select Multiples)</label>
+          <div class="space-y-2.5 bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
+            <label class="flex items-center space-x-2.5 cursor-pointer">
+              <input type="checkbox" value="Classes 6-8" class="w-4 h-4 rounded border-slate-800 text-cyan-400 bg-slate-950 focus:ring-cyan-500" />
+              <span class="text-xs font-medium text-slate-350">Classes 6-8</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer">
+              <input type="checkbox" value="Classes 9-10" class="w-4 h-4 rounded border-slate-800 text-cyan-400 bg-slate-950 focus:ring-cyan-500" />
+              <span class="text-xs font-medium text-slate-350">Classes 9-10</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer">
+              <input type="checkbox" value="Classes 11-12 + JEE/NEET" class="w-4 h-4 rounded border-slate-800 text-cyan-400 bg-slate-950 focus:ring-cyan-500" />
+              <span class="text-xs font-medium text-slate-350">Classes 11-12 + JEE/NEET</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+          Save Faculty Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header id="main-nav" class="fixed top-0 left-0 w-full z-45 border-b border-transparent bg-transparent transition-all duration-300 py-4.5 px-6 md:px-12 flex items-center justify-between">
+    <div class="flex items-center space-x-2.5 cursor-pointer" onclick="window.app.showPage('landing')">
+      <img src="logo.jpg" alt="Logo" class="w-9 h-9 rounded-xl border border-slate-750 object-cover shadow-lg shadow-cyan-500/20" />
+      <span class="text-xl font-extrabold tracking-tight text-white glow-text-cyan">Elite Academy</span>
+    </div>
+
+    <!-- Navigation links -->
+    <nav class="hidden md:flex items-center space-x-8 text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <button onclick="window.app.navigateToSection('about')" class="hover:text-cyan-400 transition-colors uppercase">Academy overview</button>
+      <button onclick="window.app.navigateToSection('courses')" class="hover:text-cyan-400 transition-colors uppercase">Courses & Batches</button>
+      <button onclick="window.app.navigateToSection('testimonials')" class="hover:text-cyan-400 transition-colors uppercase">Success Stories</button>
+    </nav>
+
+    <!-- Navigation controls -->
+    <div class="flex items-center space-x-3 md:space-x-4">
+      <button onclick="window.app.toggleTheme()" class="p-2.5 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/20 text-slate-400 hover:text-white transition-all" title="Toggle Light/Dark Theme">
+        <i data-lucide="sun" class="theme-icon-light w-4.5 h-4.5"></i>
+        <i data-lucide="moon" class="theme-icon-dark w-4.5 h-4.5 hidden"></i>
+      </button>
+      <button onclick="window.app.showLoginPortal()" class="hidden sm:inline-block px-5 py-2.5 rounded-xl glow-btn-cyan text-slate-950 text-xs font-extrabold uppercase tracking-wider">
+        Enter Locker Portal
+      </button>
+      <!-- Mobile Hamburger Button -->
+      <button onclick="window.app.toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/20 text-slate-400 hover:text-white transition-all" title="Toggle Navigation Menu">
+        <i id="mobile-menu-hamburger-icon" data-lucide="menu" class="w-4.5 h-4.5"></i>
+        <i id="mobile-menu-close-icon" data-lucide="x" class="w-4.5 h-4.5 hidden"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" class="fixed top-[73px] left-0 w-full bg-slate-950/90 backdrop-blur-xl border-b border-slate-900 hidden z-40 transition-all duration-300 md:hidden">
+    <div class="p-6 space-y-5 flex flex-col text-sm font-semibold uppercase tracking-wider text-slate-400">
+      <button onclick="window.app.navigateToSectionMobile('about')" class="hover:text-cyan-400 transition-colors uppercase text-left py-2 border-b border-slate-900/60">Academy overview</button>
+      <button onclick="window.app.navigateToSectionMobile('courses')" class="hover:text-cyan-400 transition-colors uppercase text-left py-2 border-b border-slate-900/60">Courses & Batches</button>
+      <button onclick="window.app.navigateToSectionMobile('testimonials')" class="hover:text-cyan-400 transition-colors uppercase text-left py-2 border-b border-slate-900/60">Success Stories</button>
+      <button onclick="window.app.showLoginPortalMobile()" class="w-full text-center py-3 rounded-xl glow-btn-cyan text-slate-950 text-xs font-extrabold uppercase tracking-wider mt-2">
+        Enter Locker Portal
+      </button>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------- -->
+  <!-- 1. LANDING PAGE VIEW -->
+  <!-- ------------------------------------------------------------- -->
+  <main id="landing-page" class="space-y-24">
+    <!-- Hero / Showcase -->
+    <section id="about" class="min-h-screen flex flex-col justify-center items-center text-center px-6 relative pt-20">
+      <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl float-element"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600/5 rounded-full blur-3xl float-element" style="animation-delay: -3s;"></div>
+      </div>
+
+      <div class="max-w-4xl relative z-10 space-y-6">
+        <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-800/40 text-cyan-400 text-3xs font-extrabold uppercase tracking-widest pulse-glow">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Futuristic Education Redefined</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white leading-none">
+          Welcome to <span class="bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-500 bg-clip-text text-transparent glow-text-cyan uppercase">Elite Academy</span>
+        </h1>
+        
+        <p class="text-base md:text-lg text-slate-400 max-w-2xl mx-auto font-medium leading-relaxed">
+          Pioneering premium high-fidelity education layouts. Empowering students with locked topic lecture cabinets, automated attendance logs, and expert academic coaching.
+        </p>
+
+        <div class="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4">
+          <button onclick="window.app.openEnquiryModal()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2">
+            <span>Register Admission Now</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+          <a href="#courses" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900/60 border border-slate-800/60 text-slate-200 hover:border-slate-700 text-xs font-bold uppercase tracking-wider flex items-center justify-center space-x-2 transition-all">
+            <span>Browse Classes & Fee</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Course overview -->
+    <section id="courses" class="max-w-7xl mx-auto px-6 md:px-12 scroll-mt-24">
+      <div class="text-center max-w-xl mx-auto mb-16 space-y-3">
+        <h2 class="text-3xl font-extrabold text-white">Course Cohorts & Pricing Structure</h2>
+        <p class="text-sm text-slate-400 leading-relaxed font-medium">Explore premium educational tracks customized for target classes and entrance milestones.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Class 6-8 -->
+        <div class="glass-panel pricing-card-glow rounded-3xl p-8 relative flex flex-col justify-between border border-slate-800/50">
+          <div>
+            <h3 class="text-xl font-bold text-white mb-1">Junior Cohort</h3>
+            <p class="text-xs text-cyan-400 font-semibold mb-6">Classes 6–8</p>
+            
+            <div class="text-3xl font-extrabold text-white mb-6">
+              ₹1,200<span class="text-xs text-slate-500 font-normal"> / Month</span>
+            </div>
+
+            <div class="border-t border-slate-800/60 pt-6 mb-8">
+              <h4 class="text-3xs uppercase tracking-wider font-extrabold text-slate-500 mb-3">Core Subjects Covered</h4>
+              <ul class="space-y-3 text-xs font-medium text-slate-350">
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> English Grammar & Lit</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Foundations Mathematics</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> General Sciences</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Social Sciences (SST)</li>
+              </ul>
+            </div>
+          </div>
+          
+          <button onclick="window.app.openEnquiryModal()" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+            Enroll Junior Track
+          </button>
+        </div>
+
+        <!-- Class 9-10 -->
+        <div class="glass-panel pricing-card-glow rounded-3xl p-8 relative flex flex-col justify-between border border-slate-800/50 scale-100 md:scale-105 shadow-2xl shadow-cyan-950/20">
+          <div class="absolute top-0 right-8 -translate-y-1/2 px-3 py-1 rounded-full bg-cyan-500 text-slate-950 text-3xs font-extrabold uppercase tracking-widest">Recommended</div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-1">Secondary Board Cohort</h3>
+            <p class="text-xs text-cyan-400 font-semibold mb-6">Classes 9–10</p>
+            
+            <div class="text-3xl font-extrabold text-white mb-6">
+              ₹2,000<span class="text-xs text-slate-500 font-normal"> / Month</span>
+            </div>
+
+            <div class="border-t border-slate-800/60 pt-6 mb-8">
+              <h4 class="text-3xs uppercase tracking-wider font-extrabold text-slate-500 mb-3">Core Subjects Covered</h4>
+              <ul class="space-y-3 text-xs font-medium text-slate-350">
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Advanced Mathematics</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Physics, Chemistry, Bio</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Civics, History, Geography</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Board Examination Prep</li>
+              </ul>
+            </div>
+          </div>
+          
+          <button onclick="window.app.openEnquiryModal()" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+            Enroll Board Track
+          </button>
+        </div>
+
+        <!-- Class 11-12 JEE/NEET -->
+        <div class="glass-panel pricing-card-glow rounded-3xl p-8 relative flex flex-col justify-between border border-slate-800/50">
+          <div>
+            <h3 class="text-xl font-bold text-white mb-1">Pre-University Entrance</h3>
+            <p class="text-xs text-cyan-400 font-semibold mb-6">Classes 11–12 + JEE/NEET</p>
+            
+            <div class="text-3xl font-extrabold text-white mb-6">
+              ₹55,000<span class="text-xs text-slate-500 font-normal"> / Year</span>
+            </div>
+
+            <div class="border-t border-slate-800/60 pt-6 mb-8">
+              <h4 class="text-3xs uppercase tracking-wider font-extrabold text-slate-500 mb-3">Core Subjects Covered</h4>
+              <ul class="space-y-3 text-xs font-medium text-slate-350">
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Senior Physics Track</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Organic & Inorganic Chem</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Entrance Math / Biology</li>
+                <li class="flex items-center"><i data-lucide="check-circle-2" class="w-4.5 h-4.5 text-cyan-400 mr-2.5 flex-shrink-0"></i> Intensive Mock Tests</li>
+              </ul>
+            </div>
+          </div>
+          
+          <button onclick="window.app.openEnquiryModal()" class="w-full py-3 rounded-xl glow-btn-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+            Enroll Premium Entrance
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- Testimonials -->
+    <section id="testimonials" class="max-w-7xl mx-auto px-6 md:px-12 scroll-mt-24 pb-16">
+      <div class="text-center max-w-xl mx-auto mb-16 space-y-3">
+        <h2 class="text-3xl font-extrabold text-white">Endorsements from Academy Parents</h2>
+        <p class="text-sm text-slate-400 leading-relaxed font-medium">Discover honest feedback shared by student families experiencing the digital lecture systems.</p>
+      </div>
+
+      <!-- Testimonial sliding layout -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="glass-panel rounded-3xl p-6 border border-slate-800/50 relative">
+          <i data-lucide="quote" class="w-10 h-10 text-cyan-500/10 absolute top-5 right-5"></i>
+          <p class="text-xs text-slate-300 leading-relaxed mb-6 italic">
+            "The topic-wise video lecture library has completely changed how my son studies! Whenever he misses a live class or forgets a math concept, he simply opens the secure student locker and replays Rohan Verma's lessons directly in-app. No distractions or advertisements."
+          </p>
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700/50 flex items-center justify-center text-cyan-400 font-extrabold text-xs">MS</div>
+            <div>
+              <h4 class="text-xs font-bold text-white">Meghna Sharma</h4>
+              <p class="text-3xs text-slate-500 font-mono tracking-wider">Aarav's Parent (JEE Track)</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-6 border border-slate-800/50 relative">
+          <i data-lucide="quote" class="w-10 h-10 text-cyan-500/10 absolute top-5 right-5"></i>
+          <p class="text-xs text-slate-300 leading-relaxed mb-6 italic">
+            "We receive automated SMS attendance notifications immediately after the rosters are submitted. It keeps us completely in the loop about our daughter's attendance records. Elite Academy's digital system sets a high standard for coaching programs!"
+          </p>
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700/50 flex items-center justify-center text-cyan-400 font-extrabold text-xs">RP</div>
+            <div>
+              <h4 class="text-xs font-bold text-white">Rajesh Patel</h4>
+              <p class="text-3xs text-slate-500 font-mono tracking-wider">Diya's Parent (Class 10 Track)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/40 backdrop-blur-md py-12 px-6 md:px-12">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+        <div class="space-y-4">
+          <div class="flex items-center space-x-2.5">
+            <img src="logo.jpg" alt="Logo" class="w-8.5 h-8.5 rounded-xl border border-slate-755 object-cover" />
+            <span class="text-base font-extrabold text-white">Elite Academy</span>
+          </div>
+          <p class="text-2xs text-slate-450 leading-relaxed max-w-xs">
+            Premium futuristic learning environments. Bridging expert teachers, custom materials, and live digital tools together under one interactive dashboard.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="text-3xs font-extrabold uppercase tracking-widest text-cyan-400 mb-4">Academy programs</h4>
+          <ul class="space-y-2 text-2xs text-slate-400 font-semibold">
+            <li><a href="#courses" class="hover:text-cyan-400 transition-colors">Class 6–8 Juniors</a></li>
+            <li><a href="#courses" class="hover:text-cyan-400 transition-colors">Class 9–10 Boards</a></li>
+            <li><a href="#courses" class="hover:text-cyan-400 transition-colors">JEE / NEET Entrance</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-3xs font-extrabold uppercase tracking-widest text-cyan-400 mb-4">Portal access</h4>
+          <ul class="space-y-2 text-2xs text-slate-400 font-semibold">
+            <li><button onclick="window.app.showLoginPortal()" class="hover:text-cyan-400 transition-colors">Locker Panel Login</button></li>
+            <li><button onclick="window.app.openEnquiryModal()" class="hover:text-cyan-400 transition-colors">Admission Enquiry Form</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-3xs font-extrabold uppercase tracking-widest text-cyan-400 mb-4">Social channels</h4>
+          <div class="flex space-x-4">
+            <a href="#" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-all"><i data-lucide="youtube" class="w-4 h-4"></i></a>
+            <a href="#" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-all"><i data-lucide="instagram" class="w-4 h-4"></i></a>
+            <a href="#" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-all"><i data-lucide="twitter" class="w-4 h-4"></i></a>
+            <a href="#" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-all"><i data-lucide="globe" class="w-4 h-4"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto pt-6 border-t border-slate-900/60 flex flex-col md:flex-row justify-between items-center gap-4 text-3xs text-slate-500 font-semibold uppercase tracking-wider">
+        <span>© 2026 Elite Academy. All rights reserved.</span>
+        <span>Secure Local Portal Enabled</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ------------------------------------------------------------- -->
+  <!-- 2. LOGIN VIEW -->
+  <!-- ------------------------------------------------------------- -->
+  <main id="login-page" class="min-h-screen flex items-center justify-center px-6 relative hidden">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-8 border border-slate-800/60 shadow-2xl relative">
+      <button onclick="window.app.showPage('landing')" class="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+      </button>
+
+      <div class="text-center mb-8">
+        <img src="logo.jpg" alt="Logo" class="w-12 h-12 rounded-2xl border border-slate-750 object-cover shadow-lg shadow-cyan-500/25 mx-auto mb-4" />
+        <h2 id="login-portal-title" class="text-2xl font-extrabold text-white tracking-tight">Student Access Desk</h2>
+        <p id="login-portal-desc" class="text-xs text-slate-400 mt-1">Authenticate student credentials to open your academic locker.</p>
+      </div>
+
+      <!-- Segmented Interface Tabs for Role Selection -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-900 mb-6">
+        <button id="btn-login-student" onclick="window.app.setLoginRole('student')" type="button" 
+          class="py-2.5 rounded-lg text-3xs font-extrabold uppercase tracking-widest text-cyan-400 bg-slate-900 border border-cyan-500/20 shadow-lg shadow-cyan-500/5 transition-all">
+          Student
+        </button>
+        <button id="btn-login-teacher" onclick="window.app.setLoginRole('teacher')" type="button" 
+          class="py-2.5 rounded-lg text-3xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-200 transition-all">
+          Teacher
+        </button>
+        <button id="btn-login-admin" onclick="window.app.setLoginRole('admin')" type="button" 
+          class="py-2.5 rounded-lg text-3xs font-bold uppercase tracking-widest text-slate-400 hover:text-slate-200 transition-all">
+          Admin
+        </button>
+      </div>
+
+
+
+      <form onsubmit="window.app.login(event)" class="space-y-4">
+        <input type="hidden" id="login-role" value="student" />
+
+        <div>
+          <label id="label-login-id" class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1.5">Locker ID / Username</label>
+          <input id="login-username" type="text" required placeholder="Enter student login ID (e.g. std-001)..." 
+            class="w-full bg-slate-900 border border-slate-850 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider font-extrabold text-slate-400 mb-1.5">Account Password</label>
+          <div class="relative">
+            <input id="login-password" type="password" required placeholder="••••••••" 
+              class="w-full bg-slate-900 border border-slate-850 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors pr-10" />
+            <button type="button" onclick="window.app.toggleLoginPasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-350">
+              <i id="password-toggle-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl glow-btn-cyan text-slate-950 font-extrabold text-xs tracking-wider uppercase">
+          Open Secure Locker
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ------------------------------------------------------------- -->
+  <!-- 3. DASHBOARD WORKSPACE VIEW -->
+  <!-- ------------------------------------------------------------- -->
+  <main id="dashboard-page" class="min-h-screen flex hidden">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar-container" class="w-64 border-r border-slate-850/80 bg-slate-950/40 backdrop-blur-xl h-screen sticky top-0 flex-shrink-0 hidden lg:block">
+    </aside>
+
+    <!-- Content Workspace -->
+    <section class="flex-1 flex flex-col min-h-screen overflow-y-auto bg-slate-950/20">
+      <!-- Mobile Top Bar -->
+      <header class="lg:hidden bg-slate-950/85 backdrop-blur-md border-b border-slate-850 px-6 py-4 flex items-center justify-between z-30">
+        <div class="flex items-center space-x-2.5">
+          <img src="logo.jpg" alt="Logo" class="w-8 h-8 rounded-xl border border-slate-755 object-cover" />
+          <span class="text-sm font-extrabold text-white uppercase tracking-wider">Elite Academy</span>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+          <button onclick="window.app.toggleTheme()" class="p-2 rounded-lg border border-slate-800 text-slate-400">
+            <i data-lucide="sun" class="theme-icon-light w-4 h-4"></i>
+            <i data-lucide="moon" class="theme-icon-dark w-4 h-4 hidden"></i>
+          </button>
+          <button onclick="window.app.logout()" class="p-2 rounded-lg border border-slate-800 text-rose-400 hover:bg-rose-950/20">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Panel container -->
+      <main id="dashboard-main-content" class="p-6 md:p-10 max-w-7xl w-full mx-auto flex-1 pb-24">
+      </main>
+    </section>
+  </main>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+  </script>
+
+  <!-- Business Logic Scripts -->
+  <script src="canvas.js"></script>
+  <script src="cloud.js"></script>
+  <script src="state.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
